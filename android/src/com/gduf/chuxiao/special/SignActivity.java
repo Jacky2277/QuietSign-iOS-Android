@@ -34,7 +34,6 @@ import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -53,7 +52,6 @@ public class SignActivity extends Activity {
     static final int REQ_TEST = 12;
     static final int GREEN = 0xFF78B842;
     static final int BAR = 0xFF6CA53A;
-    static final String WIN_ONLY_KEY = "sign_window_only";
 
     final Handler ui = new Handler(Looper.getMainLooper());
     SharedPreferences sp;
@@ -63,7 +61,6 @@ public class SignActivity extends Activity {
     JSONArray courses = new JSONArray();
     final Set<Integer> selected = new HashSet<>();
     final Set<Integer> signedSet = new HashSet<>();
-    final Set<Integer> pending = Collections.synchronizedSet(new HashSet<>());
     String lastOkSection = "", lastOkTime = "";
     int lastOkCount = 0;
 
@@ -74,8 +71,6 @@ public class SignActivity extends Activity {
 
     boolean loading = false;
     boolean signing = false;
-    boolean ticking = false;
-    boolean windowOnly = false;
 
     boolean night = false;
     int cBg, cCard, cInk, cSub, cPrimary, cCont, cLine, cMuted;
@@ -119,7 +114,6 @@ public class SignActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        stopWindowTimer();
         super.onDestroy();
     }
 
@@ -131,14 +125,10 @@ public class SignActivity extends Activity {
     List<TextView> boxes = new ArrayList<>();
     List<TextView> stts = new ArrayList<>();
 
-    Handler winHandler = new Handler(Looper.getMainLooper());
-    Runnable winTick = null;
-
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         sp = getSharedPreferences("cfg", 0);
-        windowOnly = false;
         Logx.init(this);
         Logx.i("sign", "打开签到考勤页 · " + YgjClient.deviceModel());
 
@@ -255,8 +245,6 @@ public class SignActivity extends Activity {
         if (loading) return;
         loading = true;
         signedSet.clear();
-        pending.clear();
-        stopWindowTimer();
         batchBtn.setEnabled(false);
         batchBtn.setText("批量签到");
         status.setText("正在加载课程…");
@@ -403,7 +391,7 @@ public class SignActivity extends Activity {
                         return;
                     }
                     emptyLabel.setText("");
-                    status.setText("勾选后点「批量签到」，未开窗的课会排队等开窗");
+                    status.setText("勾选后点「批量签到」，未到开窗时间也可以直接提交");
                     hint.setText("");
                     refreshSelection();
                 });
@@ -512,7 +500,6 @@ public class SignActivity extends Activity {
             } else {
                 long now = System.currentTimeMillis();
                 if (close > 0 && now >= close) { stateText = "已截止"; stateColor = cInk4; }
-                else if (windowOpen(c) > 0 && now < windowOpen(c)) { stateText = "未开始"; stateColor = cInk4; }
                 else { stateText = "待签"; stateColor = cWarn; }
             }
             TextView stt = tv(stateText, 11.5f, stateColor, true);
@@ -581,6 +568,7 @@ public class SignActivity extends Activity {
     }
 
     // ================= 批量签到 =================
+    // 与普通版 V7 / iOS 一致：未到开窗时间也立即提交，不做等待或挂起。
 
     void batchSign() {
         if (signing || courses.length() == 0) return;
@@ -593,7 +581,7 @@ public class SignActivity extends Activity {
         status.setText("批量签到中，请稍候…");
 
         new Thread(() -> {
-            int ok = 0, skip = 0, wait = 0, fail = 0;
+            int ok = 0, skip = 0, fail = 0;
             long now = System.currentTimeMillis();
             for (int i : pick) {
                 if (i >= courses.length()) continue;
@@ -607,13 +595,6 @@ public class SignActivity extends Activity {
                 if (close > 0 && now >= close) {
                     fail++;
                     setStatus(i, "已过截止", 0xFFC62828);
-                    continue;
-                }
-                long open = windowOpen(c);
-                if (open > 0 && now < open) {
-                    wait++;
-                    pending.add(i);
-                    setStatus(i, hhmm(open) + " 开窗", 0xFFEF6C00);
                     continue;
                 }
                 setStatus(i, "签到中…", 0xFF757575);
@@ -630,23 +611,17 @@ public class SignActivity extends Activity {
                     setStatus(i, err, 0xFFC62828);
                 }
             }
-            int fok = ok, fskip = skip, fwait = wait, ffail = fail;
+            int fok = ok, fskip = skip, ffail = fail;
             final String fsSection = lastOkSection;
             final String fsTime = lastOkTime;
             final int fsCount = ok;
             ui.post(() -> {
                 signing = false;
-                status.setText("批量签到：成功 " + fok + " · 已签 " + fskip + " · 等待 " + fwait + " · 失败 " + ffail);
+                status.setText("批量签到：成功 " + fok + " · 已签 " + fskip + " · 失败 " + ffail);
                 refreshSelection();
-                if (!pending.isEmpty()) {
-                    hint.setText("有课程在等开窗，请保持本页打开，到点后会自动提交");
-                    startWindowTimer();
-                } else {
-                    hint.setText("");
-                }
+                hint.setText("");
                 cacheTodayFromState();
-                // 只有「没有待开窗课程」时才自动关页；否则关页会销毁 windowTimer，待签的课就丢了。
-                if (fsCount > 0 && pending.isEmpty()) {
+                if (fsCount > 0) {
                     Intent data = new Intent();
                     data.putExtra("section", fsSection);
                     data.putExtra("time", fsTime);
@@ -793,108 +768,6 @@ public class SignActivity extends Activity {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    // ================= 窗口等待 =================
-
-    void startWindowTimer() {
-        if (winTick != null) return;
-        winTick = new Runnable() {
-            @Override
-            public void run() {
-                windowTick();
-                if (winTick != null) winHandler.postDelayed(this, 20000);
-            }
-        };
-        winHandler.postDelayed(winTick, 20000);
-    }
-
-    void stopWindowTimer() {
-        if (winTick != null) {
-            winHandler.removeCallbacks(winTick);
-            winTick = null;
-        }
-        ticking = false;
-    }
-
-    void windowTick() {
-        if (ticking || signing) return;
-        if (pending.isEmpty()) { stopWindowTimer(); return; }
-        List<Integer> ready = new ArrayList<>();
-        long now = System.currentTimeMillis();
-        List<Integer> snapshot;
-        synchronized (pending) {
-            snapshot = new ArrayList<>(pending);
-        }
-        for (int i : snapshot) {
-            if (i >= courses.length()) { pending.remove(i); continue; }
-            JSONObject c = courses.optJSONObject(i);
-            long close = parseTime(c.optString("stopScanTime"));
-            if (close > 0 && now >= close) {
-                pending.remove(i);
-                setStatus(i, "已过截止", 0xFFC62828);
-                continue;
-            }
-            long open = windowOpen(c);
-            if (open <= 0 || now >= open) ready.add(i);
-        }
-        if (ready.isEmpty()) {
-            if (pending.isEmpty()) {
-                stopWindowTimer();
-                hint.setText("挂起的课程已全部处理");
-            }
-            return;
-        }
-        ticking = true;
-        new Thread(() -> {
-            int ok = 0, fail = 0;
-            String okSection = "", okTime = "";
-            for (int i : ready) {
-                pending.remove(i);
-                if (i >= courses.length()) continue;
-                if (signedSet.contains(i)) { setStatus(i, "已签到", 0xFF2E7D32); continue; }
-                setStatus(i, "签到中…", 0xFF757575);
-                String err = signOne(courses.optJSONObject(i));
-                if (err == null) {
-                    ok++;
-                    signedSet.add(i);
-                    setStatus(i, "✓ 成功", 0xFF2E7D32);
-                    markSigned(i);
-                    if (okSection.isEmpty()) {
-                        JSONObject oc = courses.optJSONObject(i);
-                        okSection = "第 " + (oc == null ? "" : oc.optString("DDJ", "")) + " 节";
-                        okTime = new SimpleDateFormat("HH:mm", Locale.US).format(new Date());
-                    }
-                } else {
-                    fail++;
-                    setStatus(i, err, 0xFFC62828);
-                    // 网络抖动或服务端临时异常时保留排队，下一轮窗口检查再试；已截止则不再放回。
-                    JSONObject pc = courses.optJSONObject(i);
-                    long pclose = pc == null ? 0 : parseTime(pc.optString("stopScanTime"));
-                    if (pclose <= 0 || System.currentTimeMillis() < pclose) pending.add(i);
-                }
-            }
-            final int fok = ok, ffail = fail;
-            final String fsSection = okSection, fsTime = okTime;
-            ui.post(() -> {
-                ticking = false;
-                status.setText("窗口到点自动签到：成功 " + fok + " · 失败 " + ffail);
-                cacheTodayFromState();
-                if (fok > 0) {
-                    Intent data = new Intent();
-                    data.putExtra("section", fsSection);
-                    data.putExtra("time", fsTime);
-                    data.putExtra("count", fok);
-                    setResult(RESULT_OK, data);
-                }
-                if (pending.isEmpty()) {
-                    stopWindowTimer();
-                    hint.setText("挂起的课程已全部处理");
-                } else {
-                    hint.setText("还有课程在等开窗，请保持本页打开");
-                }
-            });
-        }).start();
     }
 
     // ================= 扫码 =================

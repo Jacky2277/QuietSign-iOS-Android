@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
     volatile int gen = 0;
     volatile long nextRefreshAt = 0;
 
-    static final String VERSION = "V3.0";
+    static final String VERSION = "V3.1";
     boolean night = false;
     int cBg, cCard, cInk, cSub, cSec, cPrimary, cCont, cLine, cMuted;
     int cInk2, cInk3, cInk4, cAccentSoft, cOk, cOkSoft, cWarn, cWarnSoft, cDanger, cDangerSoft, cQrBg;

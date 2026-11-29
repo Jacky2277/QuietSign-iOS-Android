@@ -1,13 +1,17 @@
 param(
-  [string]$VersionName = "3.0",
+  [string]$VersionName = "V3.0",
   [int]$VersionCode = 30,
-  [string]$Label = "静签"
+  [string]$Label = "静签 Special"
 )
 $ErrorActionPreference = "Stop"
-$proj = "D:\文档\deepseek-harness\default-workspace\gduf-qr\android"
-$sdk  = "$env:LOCALAPPDATA\Android\Sdk"
-$bt   = Join-Path $sdk "build-tools\37.0.0"
-$aj   = Join-Path $sdk "platforms\android-36.1\android.jar"
+$proj = $PSScriptRoot
+$sdk  = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { Join-Path $env:LOCALAPPDATA "Android\Sdk" }
+$bt   = Get-ChildItem (Join-Path $sdk "build-tools") -Directory | Sort-Object Name -Descending | Select-Object -First 1
+if (-not $bt) { throw "Android build-tools not found under $sdk" }
+$aj   = Get-ChildItem (Join-Path $sdk "platforms") -Recurse -Filter android.jar | Sort-Object FullName -Descending | Select-Object -First 1
+if (-not $aj) { throw "Android platform android.jar not found under $sdk" }
+$bt = $bt.FullName
+$aj = $aj.FullName
 $zx   = Join-Path $proj "libs\zxing-core-3.5.3.jar"
 $aapt2 = Join-Path $bt "aapt2.exe"
 $zipalign = Join-Path $bt "zipalign.exe"

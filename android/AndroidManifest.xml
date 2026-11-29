@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.gduf.chuxiao">
+    package="com.gduf.chuxiao.special">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <queries>
+        <package android:name="com.yiban.app" />
+    </queries>
+
     <application
-        android:label="出校码"
+        android:label="静签 Special"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
@@ -24,6 +29,11 @@
         </activity>
         <activity
             android:name=".SignActivity"
+            android:exported="false"
+            android:theme="@style/SheetTheme"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity
+            android:name=".LogActivity"
             android:exported="false"
             android:theme="@style/SignTheme"
             android:configChanges="orientation|screenSize|keyboardHidden" />

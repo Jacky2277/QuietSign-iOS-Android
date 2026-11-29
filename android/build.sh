@@ -28,7 +28,7 @@ mkdir -p build gen classes dex res/drawable
 "$AAPT2" compile --dir res -o build/res.zip
 "$AAPT2" link -o build/base.apk -I "$AJ" --manifest AndroidManifest.xml \
   -R build/res.zip --java gen --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 30 --version-name V3.0
+  --version-code 31 --version-name V3.1
 
 find src gen -name "*.java" > build/sources.txt
 "$JAVAC" -encoding UTF-8 --release 11 -classpath "$AJ;$ZX" -d classes @build/sources.txt 2>&1

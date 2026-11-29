@@ -2,7 +2,7 @@
 
 Special 版 Android 客户端，包名 `com.gduf.chuxiao.special`。手写构建，不依赖 Gradle / Android Studio。
 
-> 底包是 **Special V2.5**。V3.0 只加跨天返校守卫，不重做 UI。
+> 底包是 **Special V2.5**。V3.0 加跨天返校守卫；V3.1 移除“未开窗先挂起”的签到等待，恢复为和普通版 V7 / iOS 一样的直接提交。
 
 ## 结构
 
@@ -21,7 +21,7 @@ res/                         主题、动画、图标资源
 | 文件 | 作用 |
 |---|---|
 | `MainActivity.java` | Special 首页：去掉底部双主按钮与右上 `···`，新增关于作者、按课程分段的今日进度、完整注意事项与三状态 chip；V3 跨天返校守卫 |
-| `SignActivity.java` | 底部「选择课程」sheet：默认只勾当前可签课程；批量跳过未开始 / 已截止；成功回传首页绿色条 |
+| `SignActivity.java` | 底部「选择课程」sheet：勾选后直接批量提交，未到开窗时间也不排队等待；跳过已截止课程；成功回传首页绿色条 |
 | `YgjClient.java` | 易广金接口层：登录、课表、当前课程、造码、提交、设备状态 |
 | `PwdLoginActivity.java` | 易班账号密码登录（本地 RSA PKCS1 加密后调 `passport/login`） |
 | `LoginWebActivity.java` | 网页登录兜底 |
@@ -30,6 +30,17 @@ res/                         主题、动画、图标资源
 | `RootToken.java` | root 环境下一键读取本机 `loginToken` |
 | `LogActivity.java` | 运行日志页 |
 | `Logx.java` | 日志工具 |
+
+## V3.1 签到修复
+
+V3.0 的 `SignActivity` 在批量提交前有一段硬编码判断：只要当前时间早于开窗时间，就把课程放进 `pending`，启动 20 秒轮询，并提示“请保持本页打开”。这导致用户必须把 App 留在前台等到开窗。
+
+V3.1 已删除 `pending`、`windowTick`、`startWindowTimer` / `stopWindowTimer` 及相关提示：
+
+- 批量签到只检查“是否已签 / 是否已过截止”，其余课程立即提交；
+- 未到开窗时间不再被拦截，也不会出现“等待 N”或“请保持本页打开”；
+- 课程状态列只保留「待签 / 已截止 / 已签」；
+- 与普通版 V7、iOS 的提交路径一致。
 
 ## 跨天返校守卫
 
@@ -40,21 +51,20 @@ res/                         主题、动画、图标资源
 - `applyOverdueReturn()` 优先使用 save 返回的 `outSchoolID`，按当天 + `CXCS` / `outTypeName` 含「超时」选记录；
 - `loadQRForRecordWithRetry()` 只查 `type=入`，失败等 1.5 秒重试一次。
 
-## 与 V2.5 的差异
+## 与 V3.0 的差异
 
-文件树没有新增 / 删除，只有：
+- `SignActivity.java`：删除未开窗排队、窗口轮询和“保持本页打开”提示，批量签到直接提交；
+- `MainActivity.java`：版本常量 `V3.1`；
+- `PwdLoginActivity.java`：版本脚注 `V3.1`；
+- `build.ps1` / `build.sh`：版本号 `V3.1 / 31`。
 
-- `MainActivity.java`：只新增 `checkReturnState`、`handleOverdueError`、`loadQRForRecordWithRetry`、`selectOverdueRecord` 四个方法，没有删除原有方法；
-- `PwdLoginActivity.java`：只改版本脚注；
-- `build.ps1`：只改版本号和工程路径。
-
-界面特征计数与 V2.5 一致：设备状态 11、官方易班 7、5.1.8 14、注意事项 2、设备机型 1、关于作者 1、运行日志 5；差异只有 `V2.5→V3.0` 和 `跨天返校 2→7`。
+跨天返校守卫和 Special 界面布局不变。
 
 ## 构建
 
 ```powershell
 cd android
-pwsh ./build.ps1 -VersionName V3.0 -VersionCode 30
+pwsh ./build.ps1 -VersionName V3.1 -VersionCode 31
 # 产物：build/aligned.apk（未签名）
 ```
 
@@ -62,7 +72,7 @@ pwsh ./build.ps1 -VersionName V3.0 -VersionCode 30
 
 - 签名密钥库不入库；仓库只提供 `keystore.properties.example`。
 - `build.ps1` 只产出 `build/aligned.apk`，签名单独用 `apksigner`。
-- V3.0 使用新证书 `85cd8baf...a8744`，不能直接覆盖 V2.5；发布时请保留这条升级说明。
+- V3.1 与 V3.0、普通版 V7.0 使用同一张证书 `85cd8baf...a8744`；已装 V3.0 可直接覆盖，V2.5 旧证书需先卸载。
 
 ## 许可
 

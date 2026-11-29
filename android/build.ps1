@@ -1,6 +1,6 @@
 param(
-  [string]$VersionName = "V3.0",
-  [int]$VersionCode = 30,
+  [string]$VersionName = "V3.1",
+  [int]$VersionCode = 31,
   [string]$Label = "静签 Special"
 )
 $ErrorActionPreference = "Stop"

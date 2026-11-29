@@ -4,7 +4,7 @@
 
 广东金融学院非官方客户端 · Android / iOS · 账号密码登录 · 出校码 · 签到考勤
 
-[![Release](https://img.shields.io/badge/Release-v7.0%20%2F%20Special%20V3.0-2f81f7?style=flat-square)](https://github.com/Jacky2277/QuietSign-iOS-Android/releases)
+[![Release](https://img.shields.io/badge/Release-v7.0%20%2F%20Special%20V3.1-2f81f7?style=flat-square)](https://github.com/Jacky2277/QuietSign-iOS-Android/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20%7C%20iOS%2015.0%2B-34c759?style=flat-square)](https://github.com/Jacky2277/QuietSign-iOS-Android)
 [![Language](https://img.shields.io/badge/Language-Java%20%2B%20Objective--C-f59e0b?style=flat-square)](https://github.com/Jacky2277/QuietSign-iOS-Android)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-8b5cf6?style=flat-square)](https://github.com/Jacky2277/QuietSign-iOS-Android/blob/main/LICENSE)
@@ -20,7 +20,7 @@
 - 🌙 **跨天返校**：按学校流程提交「出校超时（申请进校）」，生成入校码。
 - 🛡️ **跨天返校状态守卫（V7 新增）**：发起超时返校前先判断最近一条带 `useTime` 的记录，区分在校、正常出校、超时未归和无法判断四种状态；在校 / 正常出校直接拦截，超时未归走原提交确认，状态不明走二次确认，避免误提交。
 - 📅 **今日课表**：拉取当天课程与每节课的签到窗口，不再靠记忆判断能不能签。
-- ✅ **批量签到**：勾选课程后一次提交。普通版会保留未开窗课程并到点提交；Special 版默认只勾当前可签课程。
+- ✅ **批量签到**：勾选课程后一次提交。普通版和 Special 版都直接提交，未到开窗时间也不要求停留等待。
 - 📷 **扫码兜底**：班委临时发码时，仍可调用相机扫描签到二维码。
 - 🧩 **双版本线**：普通版保持 V6.8 的原版交互；Special 版重做首页、凭证页与签到流程，两个包名不同，可以同时安装。
 - 🔐 **凭据只在本机**：token 保存在本机，不经过本项目服务器；没有账号系统，也没有云端后端。
@@ -35,7 +35,7 @@
 | 应用名 | 静签 | 静签 Special |
 | 首页 | V6.8 原版结构：顶部运行日志 / ··· 、凭证卡、底部操作入口 | 重做：去掉底部双主按钮与右上 ··· ，新增「关于作者」，今日进度按课程分段 |
 | 凭证页 | 原版凭证卡 | 二维码居中，移除「保存到相册」，只保留全宽刷新 |
-| 签到 | 勾选今日课程，未开窗课程挂起到点提交 | 底部「选择课程」sheet，默认只勾当前可签课程；批量时跳过未开始 / 已截止 |
+| 签到 | 勾选今日课程，直接提交；未到开窗时间也不会被拦截 | 底部「选择课程」sheet；勾选后直接提交，未到开窗时间也不排队等待，只跳过已截止 |
 | 注意事项 | V6.8 版说明（含易班 5.1.8 必读） | 完整 6 节 + 三枚设备状态 chip，只保留「我已知晓」 |
 | 适合谁 | 习惯原版布局、想要稳定更新 | 喜欢新界面、需要更直接的签到流程 |
 
@@ -46,7 +46,7 @@
 | 版本 | 平台 | 安装包 | 版本号 | 安装方式 |
 |---|---|---|---|---|
 | 普通版 | Android 8.0+ | [QuietSign-v7.0.apk](https://github.com/Jacky2277/QuietSign-iOS-Android/releases/download/v7.0/QuietSign-v7.0.apk) | 7.0 / code 70 | 见下方「签名与升级注意」 |
-| Special 版 | Android 8.0+ | [QuietSign-Special-V3.0.apk](https://github.com/Jacky2277/QuietSign-iOS-Android/releases/download/special-v3.0/QuietSign-Special-V3.0.apk) | V3.0 / code 30 | 独立包名，可与普通版共存 |
+| Special 版 | Android 8.0+ | [QuietSign-Special-V3.1.apk](https://github.com/Jacky2277/QuietSign-iOS-Android/releases/download/special-v3.1/QuietSign-Special-V3.1.apk) | V3.1 / code 31 | 独立包名，可与普通版共存；已装 V3.0 可直接覆盖 |
 | iOS | iOS 15.0+ | [QuietSign-v7.0-unsigned.ipa](https://github.com/Jacky2277/QuietSign-iOS-Android/releases/download/v7.0/QuietSign-v7.0-unsigned.ipa) | 7.0 / build 70 | 未签名，需 Sideloadly / ESign / AltStore 等自签安装 |
 
 **校验值**
@@ -56,9 +56,9 @@ QuietSign-v7.0.apk
 427,241 B
 BEE8BA5FF884DF5C52F197F0861E4367E012210AC1082557D3F7BF91F7DDB1AF
 
-QuietSign-Special-V3.0.apk
+QuietSign-Special-V3.1.apk
 509,161 B
-834588E56BF6DC2DB3DD04EAC60EE6A803BC100FEBBC6AC48EAB051D034F9C67
+8702B3E6915BA2D22A8B1D530F7EFF183D518B371B4D4F2154A0BB46D061D547
 
 QuietSign-v7.0-unsigned.ipa
 310,489 B
@@ -76,11 +76,11 @@ QuietSign-v7.0-unsigned.ipa
 - 由于证书不同，Android 会拒绝把 V7.0 覆盖安装到旧 V6.x 上。需要先卸载旧版，再安装 V7.0。卸载会清除本机保存的 token、账号与日志，请先确认自己可以重新登录或重新粘贴 token。
 - **不要**为了覆盖安装去使用旧证书重签 V7.0；公开包以本页 SHA-256 为准。
 
-**Special V3.0 也使用同一张新证书，不能直接覆盖 Special V2.5。** 需要先卸载 V2.5，再安装 V3.0；普通版与 Special 版包名不同，互不影响。
+**Special V3.1 使用同一张新证书。** 已装 Special V3.0 可以直接覆盖到 V3.1；Special V2.5 使用旧证书，必须先卸载再安装 V3.1。普通版与 Special 版包名不同，互不影响。
 
 **iOS 包未签名。** 更新时用同一张证书覆盖安装；换证书要先卸载。Sideloadly / ESign / AltStore 等工具的使用风险由使用者自行承担。
 
-## 🆕 V7.0 / Special V3.0 更新内容
+## 🆕 V7.0 / Special V3.1 更新内容
 
 ### Android 普通版 V7.0
 
@@ -91,13 +91,13 @@ QuietSign-v7.0-unsigned.ipa
 - **版本**：`7.0 / code 70`，应用名「静签」，包名 `com.gduf.chuxiao`，minSdk 26，targetSdk 34。
 - **APK**：427,241 字节；SHA-256 `BEE8BA5FF884DF5C52F197F0861E4367E012210AC1082557D3F7BF91F7DDB1AF`。
 
-### Android Special V3.0
+### Android Special V3.1
 
-- **底包**：以 **Special V2.5** 为底包，与 V2.5 的文件树相比没有新增 / 删除文件，仅 `MainActivity.java`、`PwdLoginActivity.java`、`build.ps1` 三个文件变化。
-- **只增不减**：`MainActivity` 只新增 `checkReturnState`、`handleOverdueError`、`loadQRForRecordWithRetry`、`selectOverdueRecord` 四个方法，没有删除原有方法；`PwdLoginActivity` 只改版本脚注；`build.ps1` 只改版本号和工程路径。
-- **界面特征保持不变**：设备状态 11、官方易班 7、5.1.8 14、注意事项 2、设备机型 1、关于作者 1、运行日志 5 与 V2.5 一致；差异只有 `V2.5→V3.0` 和 `跨天返校 2→7`。
-- **版本**：`V3.0 / code 30`，应用名「静签 Special」，包名 `com.gduf.chuxiao.special`。
-- **APK**：509,161 字节；SHA-256 `834588E56BF6DC2DB3DD04EAC60EE6A803BC100FEBBC6AC48EAB051D034F9C67`。
+- **签到修复**：V3.0 把“未到开窗时间先挂起、保持本页等待”写死在批量签到里，和普通版 / iOS 的直接提交不一致。V3.1 删除了 `pending` 排队与窗口轮询，勾选课程后立即提交，不再要求用户把 App 留在前台。
+- **状态文案**：未开窗课程不再显示「未开始」，统一显示「待签」；批量结果不再出现「等待」计数。
+- **底包不变**：仍以 **Special V2.5** 为底包，V3.0 的跨天返校守卫、Special 首页、凭证页和注意事项布局保持不变。
+- **版本**：`V3.1 / code 31`，应用名「静签 Special」，包名 `com.gduf.chuxiao.special`，minSdk 26，targetSdk 34。
+- **APK**：509,161 字节；SHA-256 `8702B3E6915BA2D22A8B1D530F7EFF183D518B371B4D4F2154A0BB46D061D547`。
 
 ### iOS V7.0
 

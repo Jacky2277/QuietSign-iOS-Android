@@ -189,8 +189,7 @@ public class LoginWebActivity extends Activity {
                     u = UUID.randomUUID().toString().toUpperCase(java.util.Locale.US);
                     sp.edit().putString("deviceUuid", u).apply();
                 }
-                String sid = c.prepare(tokF, u,
-                        android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+                String sid = c.prepare(tokF, u, YgjClient.deviceModel());
                 ok = true;
                 msg = "验证通过（学号 " + sid + "），可以直接返回静签了";
             } catch (Exception e) {

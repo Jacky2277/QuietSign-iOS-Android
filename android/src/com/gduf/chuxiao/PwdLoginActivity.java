@@ -54,7 +54,7 @@ import javax.crypto.Cipher;
  *
  * 密码只在本机内存中使用，不写入任何存储、不上传到除易班官方接口以外的地址。
  *
- * v6.5：界面按 V6 蓝色体系重做（含深色模式），并补上「未授权易广金」的去授权入口。
+ * v7.0：界面继承 V6.8 的蓝色体系（含深色模式），并补上「未授权易广金」的去授权入口。
  */
 public class PwdLoginActivity extends Activity {
 
@@ -190,7 +190,7 @@ public class PwdLoginActivity extends Activity {
         how.setPadding(dp(4), dp(10), dp(4), 0);
         pad.addView(how);
 
-        TextView note = tv("静签 v6.5 · 仅供技术交流", 11, cMuted, false);
+        TextView note = tv("静签 v7.0 · 仅供技术交流", 11, cMuted, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, dp(22), 0, 0);
         pad.addView(note);
@@ -214,6 +214,8 @@ public class PwdLoginActivity extends Activity {
         goBtn.setEnabled(false);
         goBtn.setText("正在登录…");
         statusView.setText("正在向易班验证账号…");
+        Logx.init(this);
+        Logx.i("login", "账号密码登录开始（手机号尾号 " + (phone.length() > 4 ? phone.substring(phone.length() - 4) : "****") + "）");
 
         new Thread(() -> {
             String token = null, sid = null, err = null;
@@ -227,9 +229,11 @@ public class PwdLoginActivity extends Activity {
                     sp.edit().putString("deviceUuid", u).apply();
                 }
                 YgjClient c = new YgjClient();
-                sid = c.prepare(token, u, android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+                sid = c.prepare(token, u, YgjClient.deviceModel());
+                Logx.i("login", "易广金校验通过，学号 " + sid);
             } catch (Exception e) {
                 err = e.getMessage() == null ? e.toString() : e.getMessage();
+                Logx.e("login", "登录链失败", e);
             }
             final String t = token, s = sid, em = err;
             ui.post(() -> {

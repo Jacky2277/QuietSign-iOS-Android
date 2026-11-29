@@ -123,6 +123,8 @@ public class SignActivity extends Activity {
         super.onCreate(b);
         sp = getSharedPreferences("cfg", 0);
         windowOnly = sp.getBoolean(WIN_ONLY_KEY, false);
+        Logx.init(this);
+        Logx.i("sign", "打开签到考勤页 · " + YgjClient.deviceModel());
 
         applyTheme();
         try {
@@ -282,8 +284,8 @@ public class SignActivity extends Activity {
         new Thread(() -> {
             try {
                 client = new YgjClient();
-                sid = client.prepare(tok, UUID.randomUUID().toString(),
-                        android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+                sid = client.prepare(tok, UUID.randomUUID().toString(), YgjClient.deviceModel());
+                Logx.i("sign", "易广金会话就绪，学号 " + sid);
 
                 JSONObject sch = getJson(YgjClient.BASE
                         + "/Handler/sign.ashx?flag=getStuInfoSchedule&studentID=" + sid);
@@ -359,6 +361,7 @@ public class SignActivity extends Activity {
                 ui.post(() -> {
                     loading = false;
                     courses = flist;
+                    Logx.i("sign", "课表加载完成：今天 " + flist.length() + " 门待签，已签 " + fsigned.size() + " 门");
                     signedSet.clear();
                     signedSet.addAll(fsigned);
                     selected.clear();
@@ -380,6 +383,7 @@ public class SignActivity extends Activity {
                 });
             } catch (Exception e) {
                 final String msg = e.getMessage() == null ? "加载失败" : e.getMessage();
+                Logx.e("sign", "加载课表失败", e);
                 ui.post(() -> {
                     loading = false;
                     if (msg.startsWith("NEED_YIBAN_AUTH|")) {
@@ -594,13 +598,17 @@ public class SignActivity extends Activity {
 
     /** 返回 null 表示成功，否则是错误文案。 */
     String signOne(JSONObject c) {
+        String name = c.optString("KCMC", "") + " " + c.optString("DDJ", "");
+        Logx.i("sign", "开始签到 " + name + " · " + c.optString("KKDM"));
         String pid = processIDForCourse(c);
-        if (pid == null || pid.isEmpty()) return "取进程号失败";
+        if (pid == null || pid.isEmpty()) { Logx.w("sign", "取进程号失败 " + name); return "取进程号失败"; }
         String key = fetchPublicKey();
-        if (key == null || key.length() != 32) return "取公钥失败";
+        if (key == null || key.length() != 32) { Logx.w("sign", "取公钥失败 " + name); return "取公钥失败"; }
         String qr = makeQR(pid, key);
-        if (qr == null) return "造码失败";
-        return submitGeneratedQR(qr);
+        if (qr == null) { Logx.w("sign", "本地造码失败 " + name); return "造码失败"; }
+        String r = submitGeneratedQR(qr);
+        Logx.i("sign", r == null ? ("签到提交成功 " + name) : ("签到失败 " + name + "：" + r));
+        return r;
     }
 
     String fetchPublicKey() {
@@ -663,6 +671,7 @@ public class SignActivity extends Activity {
                     + "/Handler/sign.ashx?flag=saveSignNew2&studentID=" + sid, YgjClient.form(p), h);
             JSONObject j = new JSONObject(r.body);
             int c = j.optInt("code");
+            Logx.i("sign", "saveSignNew2 code=" + c + " msg=" + MainActivity.clean(j.optString("msg")));
             if (c == 0 || c == 2) return null;
             return MainActivity.clean(j.optString("msg", "提交失败"));
         } catch (Exception e) {

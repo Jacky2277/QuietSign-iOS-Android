@@ -7,7 +7,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
-        android:label="出校码"
+        android:label="静签"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
@@ -24,6 +24,11 @@
         </activity>
         <activity
             android:name=".SignActivity"
+            android:exported="false"
+            android:theme="@style/SignTheme"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity
+            android:name=".LogActivity"
             android:exported="false"
             android:theme="@style/SignTheme"
             android:configChanges="orientation|screenSize|keyboardHidden" />

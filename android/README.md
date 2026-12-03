@@ -2,7 +2,7 @@
 
 Special 版 Android 客户端，包名 `com.gduf.chuxiao.special`。手写构建，不依赖 Gradle / Android Studio。
 
-> 底包是 **Special V2.5**。V3.0 加跨天返校守卫；V3.1 移除“未开窗先挂起”的签到等待，恢复为和普通版 V7 / iOS 一样的直接提交。
+> 底包是 **Special V2.5**。V3.0 加跨天返校守卫；V3.1 移除“未开窗先挂起”的签到等待；V3.2 修正守卫读取 `useTime` 的方式：逐条查 `getPassRecord`，不再把申报行当成实际扫码记录。
 
 ## 结构
 
@@ -45,26 +45,25 @@ V3.1 已删除 `pending`、`windowTick`、`startWindowTimer` / `stopWindowTimer`
 ## 跨天返校守卫
 
 - `doOverdue()` → `prepareSession()` → `checkReturnState()`；
-- 按最近一条带 `useTime` 的记录区分 `ON_CAMPUS` / `OUT_NORMAL` / `OUT_OVERDUE` / `UNKNOWN`；
-- `ON_CAMPUS`、`OUT_NORMAL` 直接拦截；`OUT_OVERDUE` 弹原提交确认；`UNKNOWN` 弹二次确认；
+- `checkReturnState()` 取最近最多 6 条 `getMyOutSchool` 申报，逐条调用 `getPassRecord` 查「出」「入」两个方向，按真实 `useTime` 取最新；
+- 分为 `ON_CAMPUS` / `OUT_NORMAL` / `OUT_OVERDUE` / `UNKNOWN`；`ON_CAMPUS`、`OUT_NORMAL` 直接拦截；`OUT_OVERDUE` 弹原提交确认；`UNKNOWN` 弹二次确认；
 - `runOverdue(String sid)` 使用已取得的 sid，不重复登录；
 - `applyOverdueReturn()` 优先使用 save 返回的 `outSchoolID`，按当天 + `CXCS` / `outTypeName` 含「超时」选记录；
 - `loadQRForRecordWithRetry()` 只查 `type=入`，失败等 1.5 秒重试一次。
 
-## 与 V3.0 的差异
+## V3.2 与 V3.1 的差异
 
-- `SignActivity.java`：删除未开窗排队、窗口轮询和“保持本页打开”提示，批量签到直接提交；
-- `MainActivity.java`：版本常量 `V3.1`；
-- `PwdLoginActivity.java`：版本脚注 `V3.1`；
-- `build.ps1` / `build.sh`：版本号 `V3.1 / 31`。
+- `MainActivity.java`：新增 `passRecordForState()`；`checkReturnState()` 改为逐条查 `getPassRecord`，版本常量 `V3.2`；
+- `PwdLoginActivity.java`：版本脚注 `V3.2`；
+- `build.ps1` / `build.sh`：版本号 `V3.2 / 32`。
 
-跨天返校守卫和 Special 界面布局不变。
+Special 界面布局、V3.1 的非窗口期直接签到不变。
 
 ## 构建
 
 ```powershell
 cd android
-pwsh ./build.ps1 -VersionName V3.1 -VersionCode 31
+pwsh ./build.ps1 -VersionName V3.2 -VersionCode 32
 # 产物：build/aligned.apk（未签名）
 ```
 
@@ -72,7 +71,8 @@ pwsh ./build.ps1 -VersionName V3.1 -VersionCode 31
 
 - 签名密钥库不入库；仓库只提供 `keystore.properties.example`。
 - `build.ps1` 只产出 `build/aligned.apk`，签名单独用 `apksigner`。
-- V3.1 与 V3.0、普通版 V7.0 使用同一张证书 `85cd8baf...a8744`；已装 V3.0 可直接覆盖，V2.5 旧证书需先卸载。
+- V3.2 与 V3.1、V3.0、普通版 V7.1 / V7.0 使用同一张证书 `85cd8baf...a8744`；已装 V3.1 / V3.0 可直接覆盖，V2.5 旧证书需先卸载。
+- V3.2 已构建并做静态校验；本轮没有安卓真机，未做真机联网验证。
 
 ## 许可
 

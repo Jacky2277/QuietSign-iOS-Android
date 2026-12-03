@@ -63,10 +63,11 @@ Special 以 Special V2.5 为底包，协议层保持一致，主要差异：
 
 ## V7 / V3 的跨天返校守卫
 
-普通版 V7：
+普通版 V7.1：
 
 - `doOverdue()` → `prepareSession()` → `checkReturnState()`；
-- 按最近一条带 `useTime` 的记录区分 `ON_CAMPUS` / `OUT_NORMAL` / `OUT_OVERDUE` / `UNKNOWN`；
+- `checkReturnState()` 先取 `getMyOutSchool` 的申报列表，再对最近最多 6 条申报逐条调用 `getPassRecord`，分别查「出」「入」两个方向；
+- 按真实 `useTime` 取最新一条已使用记录，区分 `ON_CAMPUS` / `OUT_NORMAL` / `OUT_OVERDUE` / `UNKNOWN`；
 - `ON_CAMPUS`、`OUT_NORMAL` 直接拦截；`OUT_OVERDUE` 弹原提交确认；`UNKNOWN` 弹二次确认；
 - `runOverdue(String sid)` 使用已取得的 sid，不再重复登录；
 - `applyOverdueReturn()` 优先使用 save 返回的 `outSchoolID`，按当天 + `CXCS` / `outTypeName` 含「超时」选记录；
@@ -78,7 +79,7 @@ Special V3 使用同一套方法；与 V2.5 对比只新增 `checkReturnState`�
 
 ```powershell
 cd android
-pwsh ./build.ps1 -VersionName 7.0 -VersionCode 70
+pwsh ./build.ps1 -VersionName 7.1 -VersionCode 71
 # 产物：build/aligned.apk（未签名）
 ```
 
@@ -93,7 +94,7 @@ pwsh ./build.ps1 -VersionName 7.0 -VersionCode 70
 
 ## 签名与发布注意
 
-V7.0 普通版使用新证书：
+V7.1 普通版使用新证书：
 
 ```text
 SHA-256: 85cd8baf8f8b98bc7e3aab1571a5729d50f6fcf43b900e8b7c9943f70c7a8744
@@ -105,7 +106,7 @@ SHA-256: 85cd8baf8f8b98bc7e3aab1571a5729d50f6fcf43b900e8b7c9943f70c7a8744
 SHA-256: 6ce7fac36f2feed316d2b74e9640a6805c427a196a8499470f62cb16f95123f7
 ```
 
-两张证书不同，V7.0 **不能**直接覆盖旧 V6.x；Special V3.0 也不能直接覆盖 Special V2.5。发布时请保留这条升级说明，避免用户误以为可以直接覆盖。
+两张证书不同，V7.1 **不能**直接覆盖旧 V6.x；V7.1 与 V7.0 同证书，已装 V7.0 可以直接覆盖。Special V3.2 也不能直接覆盖 Special V2.5，但可以覆盖 V3.1 / V3.0。发布时请保留这条升级说明，避免用户误以为可以直接覆盖。
 
 ## 第三方
 

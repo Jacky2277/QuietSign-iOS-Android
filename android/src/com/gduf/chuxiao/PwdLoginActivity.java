@@ -190,7 +190,7 @@ public class PwdLoginActivity extends Activity {
         how.setPadding(dp(4), dp(10), dp(4), 0);
         pad.addView(how);
 
-        TextView note = tv("静签 v7.0 · 仅供技术交流", 11, cMuted, false);
+        TextView note = tv("静签 v7.1 · 仅供技术交流", 11, cMuted, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, dp(22), 0, 0);
         pad.addView(note);

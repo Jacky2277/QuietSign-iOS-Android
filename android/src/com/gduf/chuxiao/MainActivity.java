@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
     static final int GREEN = -8865726;
     static final int REQ_LOGIN = 21;
     static final String UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 yiban_iOS/5.2.5(5104)";
-    static final String VERSION = "7.0";
+    static final String VERSION = "7.1";
     int cBg;
     int cCard;
     int cCont;
@@ -202,7 +202,7 @@ public class MainActivity extends Activity {
         super.onCreate(bundle);
         this.sp = getSharedPreferences("cfg", 0);
         Logx.init(this);
-        Logx.i("app", "首页启动 v7.0 · " + Build.MANUFACTURER + ":" + Build.MODEL + " · Android " + Build.VERSION.RELEASE);
+        Logx.i("app", "首页启动 v7.1 · " + Build.MANUFACTURER + ":" + Build.MODEL + " · Android " + Build.VERSION.RELEASE);
         applyTheme();
         try {
             getWindow().setStatusBarColor(this.cBg);
@@ -472,7 +472,7 @@ public class MainActivity extends Activity {
     }
 
     void bottomNote(LinearLayout linearLayout) {
-        TextView textViewTv = tv("静签 v7.0 · 仅供技术交流", 11.0f, this.cMuted, false);
+        TextView textViewTv = tv("静签 v7.1 · 仅供技术交流", 11.0f, this.cMuted, false);
         textViewTv.setGravity(17);
         textViewTv.setPadding(0, dp(26.0f), 0, dp(2.0f));
         linearLayout.addView(textViewTv);
@@ -483,7 +483,7 @@ public class MainActivity extends Activity {
     }
 
     void showAbout() {
-        m3Dialog("关于静签", "静签 v7.0\n\n作者：Jacky2277\nGitHub：github.com/Jacky2277\n\n仅供技术交流，请勿用于违规用途。\n所有 token 只保存在本机，不会上传。", "打开 GitHub", new AnonymousClass25(), "关闭", null);
+        m3Dialog("关于静签", "静签 v7.1\n\n作者：Jacky2277\nGitHub：github.com/Jacky2277\n\n仅供技术交流，请勿用于违规用途。\n所有 token 只保存在本机，不会上传。", "打开 GitHub", new AnonymousClass25(), "关闭", null);
     }
 
     void showNotesDialog() {
@@ -2178,6 +2178,26 @@ public class MainActivity extends Activity {
         m3Dialog("跨天返校检查失败", msg == null ? "未知错误" : msg, "知道了", null, null, null);
     }
 
+    // getMyOutSchool 只返回“出入校申报”列表，真正的 useTime 在 getPassRecord 里。
+    // 旧逻辑直接在申报行上读 useTime，导致永远读不到已使用记录，所有状态都落到 UNKNOWN。
+    JSONObject passRecordForState(String sid, String oid, String type) {
+        try {
+            Map<String, String> h = new HashMap<>(gh);
+            h.put("Referer", BASE + "/ygj2024/outschool/student-index.aspx");
+            Resp pr = req("POST", BASE + "/Handler/outschool.ashx?flag=getPassRecord",
+                    form(mapOf("studentID", sid, "outSchoolID", oid, "type", type)), h);
+            JSONObject pj = new JSONObject(pr.body);
+            if (pj.optInt("code") != 0) return null;
+            JSONArray arr = pj.optJSONArray("data");
+            if (arr == null || arr.length() == 0) return null;
+            JSONObject o = arr.getJSONObject(0);
+            if (o.optString("type", "").trim().isEmpty()) o.put("type", type);
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     ReturnState checkReturnState(String sid) {
         String today = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date());
         try {
@@ -2189,43 +2209,73 @@ public class MainActivity extends Activity {
             }
             JSONArray arr = mj.optJSONArray("data");
             if (arr == null || arr.length() == 0) {
-                return new ReturnState("UNKNOWN", "没有查到已使用的出入校记录。");
+                return new ReturnState("UNKNOWN", "没有查到出入校申报记录。");
             }
-            JSONObject latest = null;
-            long latestMs = -1;
+
+            java.util.ArrayList<JSONObject> rows = new java.util.ArrayList<>();
             for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.getJSONObject(i);
-                String use = o.optString("useTime", "").trim();
-                if (use.isEmpty()) continue;
-                long t = parseTime(use);
-                if (t <= 0) continue;
-                if (t >= latestMs) {
-                    latestMs = t;
-                    latest = o;
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null) rows.add(o);
+            }
+            java.util.Collections.sort(rows, new java.util.Comparator<JSONObject>() {
+                @Override
+                public int compare(JSONObject a, JSONObject b) {
+                    long ta = parseTime(a.optString("submitDate",
+                            a.optString("startDate", a.optString("startTime", ""))));
+                    long tb = parseTime(b.optString("submitDate",
+                            b.optString("startDate", b.optString("startTime", ""))));
+                    return Long.compare(tb, ta);
                 }
-            }
-            if (latest == null) {
-                return new ReturnState("UNKNOWN", "记录里没有已经实际使用的入校/出校记录。");
-            }
-            String type = latest.optString("type", "").trim();
-            if ("入".equals(type) || "入校".equals(type)) {
-                return new ReturnState("ON_CAMPUS", "最近一条有效记录是入校（" + latest.optString("useTime", "") + "）。");
-            }
-            if ("出".equals(type) || "出校".equals(type)) {
-                long end = parseTime(latest.optString("endTime", latest.optString("endDate", "")));
-                long start = parseTime(latest.optString("startTime", latest.optString("startDate", "")));
-                String startDay = dayOf(latest.optString("startTime", latest.optString("startDate", "")));
-                boolean crossDay = !startDay.isEmpty() && !today.equals(startDay);
-                boolean expired = end > 0 && System.currentTimeMillis() > end;
-                if (expired || crossDay) {
-                    return new ReturnState("OUT_OVERDUE",
-                            "最近一次出校已超时" + (crossDay ? "，且日期已跨天" : "（凭证有效期已过）") + "。");
+            });
+
+            // 最近申报最多查 6 条，每条查「出」「入」两个方向的凭证记录；找到已使用记录就停。
+            int limit = Math.min(rows.size(), 6);
+            for (int ri = 0; ri < limit; ri++) {
+                JSONObject x = rows.get(ri);
+                String oid = x.optString("outSchoolID", "").trim();
+                if (oid.isEmpty()) continue;
+                JSONObject outRec = passRecordForState(sid, oid, "出");
+                JSONObject inRec = passRecordForState(sid, oid, "入");
+
+                JSONObject cand = null;
+                long candMs = -1;
+                for (int k = 0; k < 2; k++) {
+                    JSONObject r = (k == 0 ? outRec : inRec);
+                    if (r == null) continue;
+                    long t = parseTime(r.optString("useTime", "").trim());
+                    if (t <= 0) continue;
+                    if (t >= candMs) {
+                        candMs = t;
+                        cand = r;
+                    }
                 }
-                String endText = latest.optString("endTime", latest.optString("endDate", ""));
-                return new ReturnState("OUT_NORMAL",
-                        "最近一次出校尚未超时" + (endText.isEmpty() ? "，也还没有跨天。" : "，凭证有效期至 " + endText + "。"));
+                if (cand == null) continue;
+
+                String type = cand.optString("type", "").trim();
+                String use = cand.optString("useTime", "");
+                if ("入".equals(type) || "入校".equals(type)) {
+                    return new ReturnState("ON_CAMPUS", "最近一条有效记录是入校（" + use + "）。");
+                }
+                if ("出".equals(type) || "出校".equals(type)) {
+                    String startText = cand.optString("startTime", "").trim();
+                    if (startText.isEmpty()) startText = cand.optString("startDate", "").trim();
+                    if (startText.isEmpty()) startText = use;
+                    String endText = cand.optString("endTime", "").trim();
+                    if (endText.isEmpty()) endText = cand.optString("endDate", "").trim();
+                    long end = parseTime(endText);
+                    String startDay = dayOf(startText);
+                    boolean crossDay = !startDay.isEmpty() && !today.equals(startDay);
+                    boolean expired = end > 0 && System.currentTimeMillis() > end;
+                    if (expired || crossDay) {
+                        return new ReturnState("OUT_OVERDUE",
+                                "最近一次出校已超时" + (crossDay ? "，且日期已跨天" : "（凭证有效期已过）") + "。");
+                    }
+                    return new ReturnState("OUT_NORMAL",
+                            "最近一次出校尚未超时" + (endText.isEmpty() ? "，也还没有跨天。" : "，凭证有效期至 " + endText + "。"));
+                }
+                return new ReturnState("UNKNOWN", "最近一条有效记录的出入校方向无法识别（type=" + type + "）。");
             }
-            return new ReturnState("UNKNOWN", "最近一条有效记录的出入校方向无法识别（type=" + type + "）。");
+            return new ReturnState("UNKNOWN", "最近 " + limit + " 条申报里没有查到已使用的出入校凭证记录。");
         } catch (Exception e) {
             return new ReturnState("UNKNOWN", "读取记录失败：" + (e.getMessage() == null ? e.toString() : e.getMessage()));
         }
